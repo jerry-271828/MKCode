@@ -1,0 +1,10 @@
+{
+  "description": "编译并调试当前 C 文件，或用 LLDB 启动已编译的本地程序。",
+  "runFile": "编译并运行 C 文件",
+  "debugFile": "调试当前 C 文件",
+  "compilerPath": "gcc 或 clang 的绝对路径。留空时自动查找本机工具链。",
+  "adapterPath": "lldb-vscode 或 lldb-dap 的绝对路径。留空时自动查找鸿蒙 SDK。",
+  "program": "已编译的可执行文件路径。省略时自动编译当前 C 文件并生成调试信息。",
+  "cwd": "程序运行目录，默认为源文件或可执行文件所在目录。",
+  "terminal": "在集成终端中运行程序，支持从标准输入读取数据。"
+}

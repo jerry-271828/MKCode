@@ -1,0 +1,10 @@
+{
+  "description": "Build and debug the active C file or launch a local executable with LLDB.",
+  "runFile": "Build and Run C File",
+  "debugFile": "Debug Active C File",
+  "compilerPath": "Absolute path to gcc or clang. Leave empty to detect the local toolchain.",
+  "adapterPath": "Absolute path to lldb-vscode or lldb-dap. Leave empty to detect the HarmonyOS SDK.",
+  "program": "Existing executable. Omit this property to compile the active C file with debug information.",
+  "cwd": "Working directory of the program. Defaults to the source or executable directory.",
+  "terminal": "Run the program in the integrated terminal to read standard input."
+}

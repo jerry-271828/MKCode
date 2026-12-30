@@ -1,0 +1,67 @@
+{
+  "name": "c-debug",
+  "publisher": "ohcodium",
+  "displayName": "HarmonyOS C (LLDB)",
+  "description": "%description%",
+  "version": "1.1.0",
+  "engines": { "vscode": "^1.90.0" },
+  "categories": ["Debuggers"],
+  "extensionKind": ["workspace"],
+  "capabilities": {
+    "untrustedWorkspaces": { "supported": false },
+    "virtualWorkspaces": { "supported": false }
+  },
+  "main": "./extension.js",
+  "activationEvents": ["onDebugResolve:ohcodium-c"],
+  "contributes": {
+    "commands": [
+      { "command": "ohcodium.cDebug.run", "title": "%runFile%", "category": "C", "icon": "$(play)" },
+      { "command": "ohcodium.cDebug.start", "title": "%debugFile%", "category": "C", "icon": "$(debug-alt)" }
+    ],
+    "menus": {
+      "editor/title": [
+        { "command": "ohcodium.cDebug.run", "when": "resourceLangId == c && resourceExtname == .c && resourceScheme == file", "group": "navigation@1" },
+        { "command": "ohcodium.cDebug.start", "when": "resourceLangId == c && resourceExtname == .c && resourceScheme == file", "group": "navigation@2" }
+      ],
+      "commandPalette": [
+        { "command": "ohcodium.cDebug.run", "when": "editorLangId == c && resourceScheme == file" },
+        { "command": "ohcodium.cDebug.start", "when": "editorLangId == c && resourceScheme == file" }
+      ]
+    },
+    "configuration": {
+      "title": "HarmonyOS C",
+      "properties": {
+        "ohcodium.c.compilerPath": {
+          "type": "string", "scope": "machine", "default": "",
+          "description": "%compilerPath%"
+        },
+        "ohcodium.c.adapterPath": {
+          "type": "string", "scope": "machine", "default": "",
+          "description": "%adapterPath%"
+        }
+      }
+    },
+    "breakpoints": [{ "language": "c" }],
+    "debuggers": [
+      {
+        "type": "ohcodium-c",
+        "label": "HarmonyOS C (LLDB)",
+        "languages": ["c"],
+        "configurationAttributes": {
+          "launch": {
+            "properties": {
+              "program": { "type": "string", "description": "%program%" },
+              "cwd": { "type": "string", "description": "%cwd%" },
+              "args": { "type": "array", "items": { "type": "string" }, "default": [] },
+              "stopOnEntry": { "type": "boolean", "default": false },
+              "runInTerminal": { "type": "boolean", "default": false, "description": "%terminal%" }
+            }
+          }
+        },
+        "initialConfigurations": [
+          { "name": "%debugFile%", "type": "ohcodium-c", "request": "launch" }
+        ]
+      }
+    ]
+  }
+}
