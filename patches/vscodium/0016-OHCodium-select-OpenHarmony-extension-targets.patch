@@ -1,0 +1,201 @@
+From d14455cd333c9b3bad4f6392c2a49371640ceabe Mon Sep 17 00:00:00 2001
+From: OHCodium Developers <ohcodium@localhost>
+Date: Wed, 30 Dec 2026 22:15:39 +0800
+Subject: [PATCH] OHCodium: select OpenHarmony extension targets
+
+Keep Linux UI behavior while letting the gallery, installer and scanner use an explicit OpenHarmony ARM64 target. Continue to accept generic builds and leave Linux, Alpine and Web targets distinct.
+---
+ .../common/extensionGalleryService.ts         |  8 ++---
+ .../common/extensionManagement.ts             |  9 +++++-
+ .../common/extensionManagementUtil.ts         | 10 ++++--
+ .../common/extensionGalleryService.test.ts    |  9 ++++++
+ .../test/common/extensionManagement.test.ts   | 31 ++++++++++++++++++-
+ .../platform/extensions/common/extensions.ts  |  2 ++
+ 6 files changed, 59 insertions(+), 10 deletions(-)
+
+diff --git a/src/vs/platform/extensionManagement/common/extensionGalleryService.ts b/src/vs/platform/extensionManagement/common/extensionGalleryService.ts
+index d9bfd8c..66d1bf0 100644
+--- a/src/vs/platform/extensionManagement/common/extensionGalleryService.ts
++++ b/src/vs/platform/extensionManagement/common/extensionGalleryService.ts
+@@ -9,15 +9,14 @@ import * as semver from '../../../base/common/semver/semver.js';
+ import { IStringDictionary } from '../../../base/common/collections.js';
+ import { CancellationError, getErrorMessage, isCancellationError } from '../../../base/common/errors.js';
+ import { IPager } from '../../../base/common/paging.js';
+-import { isWeb, platform } from '../../../base/common/platform.js';
+-import { arch } from '../../../base/common/process.js';
++import { isWeb } from '../../../base/common/platform.js';
+ import { isBoolean, isNumber, isString } from '../../../base/common/types.js';
+ import { URI } from '../../../base/common/uri.js';
+ import { IHeaders, IRequestContext, IRequestOptions, isOfflineError } from '../../../base/parts/request/common/request.js';
+ import { IConfigurationService } from '../../configuration/common/configuration.js';
+ import { IEnvironmentService } from '../../environment/common/environment.js';
+-import { getTargetPlatform, IExtensionGalleryService, IExtensionIdentifier, IExtensionInfo, IGalleryExtension, IGalleryExtensionAsset, IGalleryExtensionAssets, IGalleryExtensionVersion, InstallOperation, IQueryOptions, IExtensionsControlManifest, isNotWebExtensionInWebTargetPlatform, isTargetPlatformCompatible, ITranslation, SortOrder, StatisticType, toTargetPlatform, WEB_EXTENSION_TAG, IExtensionQueryOptions, IDeprecationInfo, ISearchPrefferedResults, ExtensionGalleryError, ExtensionGalleryErrorCode, IProductVersion, IAllowedExtensionsService, EXTENSION_IDENTIFIER_REGEX, SortBy, FilterType, MaliciousExtensionInfo, ExtensionRequestsTimeoutConfigKey } from './extensionManagement.js';
+-import { adoptToGalleryExtensionId, areSameExtensions, getGalleryExtensionId, getGalleryExtensionTelemetryData } from './extensionManagementUtil.js';
++import { IExtensionGalleryService, IExtensionIdentifier, IExtensionInfo, IGalleryExtension, IGalleryExtensionAsset, IGalleryExtensionAssets, IGalleryExtensionVersion, InstallOperation, IQueryOptions, IExtensionsControlManifest, isNotWebExtensionInWebTargetPlatform, isTargetPlatformCompatible, ITranslation, SortOrder, StatisticType, toTargetPlatform, WEB_EXTENSION_TAG, IExtensionQueryOptions, IDeprecationInfo, ISearchPrefferedResults, ExtensionGalleryError, ExtensionGalleryErrorCode, IProductVersion, IAllowedExtensionsService, EXTENSION_IDENTIFIER_REGEX, SortBy, FilterType, MaliciousExtensionInfo, ExtensionRequestsTimeoutConfigKey } from './extensionManagement.js';
++import { adoptToGalleryExtensionId, areSameExtensions, CURRENT_TARGET_PLATFORM, getGalleryExtensionId, getGalleryExtensionTelemetryData } from './extensionManagementUtil.js';
+ import { IExtensionManifest, TargetPlatform } from '../../extensions/common/extensions.js';
+ import { areApiProposalsCompatible, isEngineValid } from '../../extensions/common/extensionValidator.js';
+ import { IFileService } from '../../files/common/files.js';
+@@ -32,7 +31,6 @@ import { format2 } from '../../../base/common/strings.js';
+ import { ExtensionGalleryResourceType, Flag, getExtensionGalleryManifestResourceUri, IExtensionGalleryManifest, IExtensionGalleryManifestService, ExtensionGalleryManifestStatus } from './extensionGalleryManifest.js';
+ import { TelemetryTrustedValue } from '../../telemetry/common/telemetryUtils.js';
+ 
+-const CURRENT_TARGET_PLATFORM = isWeb ? TargetPlatform.WEB : getTargetPlatform(platform, arch);
+ const SEARCH_ACTIVITY_HEADER_NAME = 'X-Market-Search-Activity-Id';
+ const ACTIVITY_HEADER_NAME = 'Activityid';
+ const SERVER_HEADER_NAME = 'Server';
+diff --git a/src/vs/platform/extensionManagement/common/extensionManagement.ts b/src/vs/platform/extensionManagement/common/extensionManagement.ts
+index 84aee20..2391710 100644
+--- a/src/vs/platform/extensionManagement/common/extensionManagement.ts
++++ b/src/vs/platform/extensionManagement/common/extensionManagement.ts
+@@ -51,6 +51,8 @@ export function TargetPlatformToString(targetPlatform: TargetPlatform) {
+ 		case TargetPlatform.LINUX_LOONG64: return 'Linux Loong64';
+ 		case TargetPlatform.LINUX_S390X: return 'Linux S390X';
+ 
++		case TargetPlatform.OPENHARMONY_ARM64: return 'OpenHarmony ARM64';
++
+ 		case TargetPlatform.ALPINE_X64: return 'Alpine Linux 64 bit';
+ 		case TargetPlatform.ALPINE_ARM64: return 'Alpine ARM 64';
+ 
+@@ -78,6 +80,8 @@ export function toTargetPlatform(targetPlatform: string): TargetPlatform {
+ 		case TargetPlatform.LINUX_LOONG64: return TargetPlatform.LINUX_LOONG64;
+ 		case TargetPlatform.LINUX_S390X: return TargetPlatform.LINUX_S390X;
+ 
++		case TargetPlatform.OPENHARMONY_ARM64: return TargetPlatform.OPENHARMONY_ARM64;
++
+ 		case TargetPlatform.ALPINE_X64: return TargetPlatform.ALPINE_X64;
+ 		case TargetPlatform.ALPINE_ARM64: return TargetPlatform.ALPINE_ARM64;
+ 
+@@ -91,7 +95,7 @@ export function toTargetPlatform(targetPlatform: string): TargetPlatform {
+ 	}
+ }
+ 
+-export function getTargetPlatform(platform: Platform | 'alpine', arch: string | undefined): TargetPlatform {
++export function getTargetPlatform(platform: Platform | 'alpine' | 'openharmony', arch: string | undefined): TargetPlatform {
+ 	switch (platform) {
+ 		case Platform.Windows:
+ 			if (arch === 'x64') {
+@@ -126,6 +130,9 @@ export function getTargetPlatform(platform: Platform | 'alpine', arch: string |
+ 			}
+ 			return TargetPlatform.UNKNOWN;
+ 
++		case 'openharmony':
++			return arch === 'arm64' ? TargetPlatform.OPENHARMONY_ARM64 : TargetPlatform.UNKNOWN;
++
+ 		case 'alpine':
+ 			if (arch === 'x64') {
+ 				return TargetPlatform.ALPINE_X64;
+diff --git a/src/vs/platform/extensionManagement/common/extensionManagementUtil.ts b/src/vs/platform/extensionManagement/common/extensionManagementUtil.ts
+index 63a27b4..690f44a 100644
+--- a/src/vs/platform/extensionManagement/common/extensionManagementUtil.ts
++++ b/src/vs/platform/extensionManagement/common/extensionManagementUtil.ts
+@@ -7,7 +7,7 @@ import { compareIgnoreCase } from '../../../base/common/strings.js';
+ import { IExtensionIdentifier, IGalleryExtension, ILocalExtension, MaliciousExtensionInfo, getTargetPlatform } from './extensionManagement.js';
+ import { ExtensionIdentifier, IExtension, TargetPlatform, UNDEFINED_PUBLISHER } from '../../extensions/common/extensions.js';
+ import { IFileService } from '../../files/common/files.js';
+-import { isLinux, platform } from '../../../base/common/platform.js';
++import { isLinux, isOhos, isWeb, platform } from '../../../base/common/platform.js';
+ import { URI } from '../../../base/common/uri.js';
+ import { getErrorMessage } from '../../../base/common/errors.js';
+ import { ILogService } from '../../log/common/log.js';
+@@ -171,8 +171,12 @@ export function getExtensionDependencies(installedExtensions: ReadonlyArray<IExt
+ 	return dependencies;
+ }
+ 
++// OpenHarmony shares Linux UI conventions, but not its native extension ABI.
++// Use the same default for gallery queries, installation and extension scanning.
++export const CURRENT_TARGET_PLATFORM = isWeb ? TargetPlatform.WEB : getTargetPlatform(isOhos ? 'openharmony' : platform, arch);
++
+ async function isAlpineLinux(fileService: IFileService, logService: ILogService): Promise<boolean> {
+-	if (!isLinux) {
++	if (!isLinux || isOhos) {
+ 		return false;
+ 	}
+ 	let content: string | undefined;
+@@ -193,7 +197,7 @@ async function isAlpineLinux(fileService: IFileService, logService: ILogService)
+ 
+ export async function computeTargetPlatform(fileService: IFileService, logService: ILogService): Promise<TargetPlatform> {
+ 	const alpineLinux = await isAlpineLinux(fileService, logService);
+-	const targetPlatform = getTargetPlatform(alpineLinux ? 'alpine' : platform, arch);
++	const targetPlatform = alpineLinux ? getTargetPlatform('alpine', arch) : CURRENT_TARGET_PLATFORM;
+ 	logService.debug('ComputeTargetPlatform:', targetPlatform);
+ 	return targetPlatform;
+ }
+diff --git a/src/vs/platform/extensionManagement/test/common/extensionGalleryService.test.ts b/src/vs/platform/extensionManagement/test/common/extensionGalleryService.test.ts
+index 5f0c1ff..ca6c0ab 100644
+--- a/src/vs/platform/extensionManagement/test/common/extensionGalleryService.test.ts
++++ b/src/vs/platform/extensionManagement/test/common/extensionGalleryService.test.ts
+@@ -121,6 +121,15 @@ suite('Extension Gallery Service', () => {
+ 
+ 	suite('filterLatestExtensionVersionsForTargetPlatform', () => {
+ 
++		test('prefers the OpenHarmony build to a universal build of the same version', () => {
++			const target = TargetPlatform.OPENHARMONY_ARM64;
++			const generic = aExtensionVersion('1.0.0', TargetPlatform.UNIVERSAL);
++			const native = aExtensionVersion('1.0.0', target);
++			const targets = [TargetPlatform.UNIVERSAL, target];
++			assert.deepStrictEqual(filterLatestExtensionVersionsForTargetPlatform([generic, native], target, targets), [native]);
++			assert.deepStrictEqual(filterLatestExtensionVersionsForTargetPlatform([native, generic], target, targets), [native]);
++		});
++
+ 		test('should return empty array for empty input', () => {
+ 			const result = filterLatestExtensionVersionsForTargetPlatform([], TargetPlatform.WIN32_X64, [TargetPlatform.WIN32_X64]);
+ 			assert.deepStrictEqual(result, []);
+diff --git a/src/vs/platform/extensionManagement/test/common/extensionManagement.test.ts b/src/vs/platform/extensionManagement/test/common/extensionManagement.test.ts
+index 4c26d81..3234f51 100644
+--- a/src/vs/platform/extensionManagement/test/common/extensionManagement.test.ts
++++ b/src/vs/platform/extensionManagement/test/common/extensionManagement.test.ts
+@@ -4,10 +4,39 @@
+  *--------------------------------------------------------------------------------------------*/
+ import assert from 'assert';
+ import { ensureNoDisposablesAreLeakedInTestSuite } from '../../../../base/test/common/utils.js';
+-import { EXTENSION_IDENTIFIER_PATTERN } from '../../common/extensionManagement.js';
++import { Platform } from '../../../../base/common/platform.js';
++import { EXTENSION_IDENTIFIER_PATTERN, getTargetPlatform, isTargetPlatformCompatible, TargetPlatformToString, toTargetPlatform } from '../../common/extensionManagement.js';
+ import { ExtensionKey } from '../../common/extensionManagementUtil.js';
+ import { TargetPlatform } from '../../../extensions/common/extensions.js';
+ 
++suite('OpenHarmony extension targets', () => {
++
++	ensureNoDisposablesAreLeakedInTestSuite();
++
++	test('keeps native ARM64 targets distinct', () => {
++		const target = getTargetPlatform('openharmony', 'arm64');
++		assert.strictEqual(target, TargetPlatform.OPENHARMONY_ARM64);
++		assert.strictEqual(toTargetPlatform('openharmony-arm64'), target);
++		assert.strictEqual(TargetPlatformToString(target), 'OpenHarmony ARM64');
++		assert.strictEqual(getTargetPlatform('openharmony', 'x64'), TargetPlatform.UNKNOWN);
++		assert.strictEqual(getTargetPlatform(Platform.Linux, 'arm64'), TargetPlatform.LINUX_ARM64);
++		assert.strictEqual(getTargetPlatform('alpine', 'arm64'), TargetPlatform.ALPINE_ARM64);
++		assert.strictEqual(getTargetPlatform(Platform.Web, undefined), TargetPlatform.WEB);
++	});
++
++	test('accepts generic VSIX and OpenHarmony builds without assuming Linux ABI compatibility', () => {
++		const target = TargetPlatform.OPENHARMONY_ARM64;
++		for (const variant of [TargetPlatform.UNDEFINED, TargetPlatform.UNIVERSAL, target]) {
++			assert.strictEqual(isTargetPlatformCompatible(variant, [variant], target), true);
++		}
++		for (const variant of [TargetPlatform.LINUX_ARM64, TargetPlatform.ALPINE_ARM64, TargetPlatform.LINUX_X64, TargetPlatform.UNKNOWN]) {
++			assert.strictEqual(isTargetPlatformCompatible(variant, [variant, TargetPlatform.UNIVERSAL], target), false);
++		}
++		assert.strictEqual(isTargetPlatformCompatible(target, [target], TargetPlatform.LINUX_ARM64), false);
++		assert.strictEqual(ExtensionKey.parse('pub.ext-1.2.3-openharmony-arm64')?.targetPlatform, target);
++	});
++});
++
+ suite('Extension Identifier Pattern', () => {
+ 
+ 	ensureNoDisposablesAreLeakedInTestSuite();
+diff --git a/src/vs/platform/extensions/common/extensions.ts b/src/vs/platform/extensions/common/extensions.ts
+index 21cafb1..8f7f80a 100644
+--- a/src/vs/platform/extensions/common/extensions.ts
++++ b/src/vs/platform/extensions/common/extensions.ts
+@@ -348,6 +348,8 @@ export const enum TargetPlatform {
+ 	LINUX_LOONG64 = 'linux-loong64',
+ 	LINUX_S390X = 'linux-s390x',
+ 
++	OPENHARMONY_ARM64 = 'openharmony-arm64',
++
+ 	ALPINE_X64 = 'alpine-x64',
+ 	ALPINE_ARM64 = 'alpine-arm64',
+ 

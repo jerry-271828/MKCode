@@ -1,0 +1,24 @@
+From 9f8b0c17c312ed1c039bd9e9f721e53c4cc6570f Mon Sep 17 00:00:00 2001
+From: OHCodium Developers <ohcodium@localhost>
+Date: Wed, 30 Dec 2026 22:45:14 +0800
+Subject: [PATCH] OHCodium: exclude host tools from app-only builds
+
+Use rg.hnp and the HAP ARM64 pty addon selected by 0014. Keep the build-only TypeScript compiler and foreign prebuilds out of the app payload.
+---
+ build/gulpfile.vscode.ts | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/build/gulpfile.vscode.ts b/build/gulpfile.vscode.ts
+index 5a8613f..381af2f 100644
+--- a/build/gulpfile.vscode.ts
++++ b/build/gulpfile.vscode.ts
+@@ -450,6 +450,9 @@ function packageTask(platform: string, arch: string, sourceFolderName: string, d
+ 				'!**/microsoft-authentication/dist/msal-node-runtime.node',
+ 				'!**/microsoft-authentication/dist/libmsalruntime.so',
+ 				'!node_modules/@vscode/sandbox-runtime/vendor/seccomp/**',
++				'!node_modules/@vscode/ripgrep/bin/**',
++				'!node_modules/node-pty/prebuilds/**',
++				'!node_modules/@typescript/native-preview-*/**',
+ 			], { dot: true }));
+ 		}
+ 

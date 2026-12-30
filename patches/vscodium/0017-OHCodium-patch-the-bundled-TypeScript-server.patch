@@ -1,0 +1,23 @@
+From 41803597b1a83e3d5ff2a46a1d4e2ebe7a4c3f3f Mon Sep 17 00:00:00 2001
+From: OHCodium Developers <ohcodium@localhost>
+Date: Wed, 30 Dec 2026 22:45:14 +0800
+Subject: [PATCH] OHCodium: patch the bundled TypeScript server
+
+The built-in language features extension loads TypeScript 6.0.3 from extensions/node_modules. The root copy patched by 0013 is a different dependency and never reaches the app. Apply after the extensions npm install.
+---
+ extensions/node_modules/typescript/lib/_tsserver.js | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/extensions/node_modules/typescript/lib/_tsserver.js b/extensions/node_modules/typescript/lib/_tsserver.js
+index 084ef6b..0844e54 100644
+--- a/extensions/node_modules/typescript/lib/_tsserver.js
++++ b/extensions/node_modules/typescript/lib/_tsserver.js
+@@ -553,6 +553,8 @@ function startNodeSession(options, logger, cancellationToken) {
+       case "netbsd":
+       case "darwin":
+       case "linux":
++      case "ohos":
++      case "openharmony":
+       case "android": {
+         const cacheLocation = getNonWindowsCacheLocation(process.platform === "darwin");
+         return (0, typescript_exports.combinePaths)((0, typescript_exports.combinePaths)(cacheLocation, "typescript"), typescript_exports.versionMajorMinor);
