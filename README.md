@@ -86,7 +86,7 @@ ohos-vscodium/
 ├── patches/
 │   └── vscodium/
 │       ├── 0001-....patch
-│       └── 0015-....patch
+│       └── 0018-....patch
 └── ohos_hap/
     ├── AppScope/
     ├── electron/
@@ -304,11 +304,13 @@ git -C "$VSCODE_SOURCE" log --oneline -3
 `prepare_vscode.sh` 会获取 Code OSS、应用 VSCodium 自身补丁、生成
 `product.json` 并安装依赖。OHCodium 补丁必须在它完成后应用，因为
 `0013` 和 `0014` 需要修改已经安装好的依赖文件，`0015` 负责生成 OHCodium
-产品名称、数据目录和 URL protocol。
+产品名称、数据目录和 URL protocol。`0016` 让扩展市场及安装器区分鸿蒙与 Linux，
+`0017` 修正内置扩展使用的 TypeScript Server，`0018` 清理构建主机的原生工具。
+应用前还需确认 `extensions/node_modules/typescript/lib/_tsserver.js` 已安装。
 
 ## 9. 应用 OHCodium 原子补丁
 
-补丁文件名带四位序号，必须按 `0001` 到 `0015` 的顺序应用：
+补丁文件名带四位序号，必须按 `0001` 到 `0018` 的顺序应用：
 
 ```bash
 export OHCODIUM_PATCH_ROOT="$OHCODIUM_ROOT/patches/vscodium"
@@ -456,8 +458,15 @@ unzip -l "$FINAL_HAP" | rg \
   'electron\.hnp|rg\.hnp|unzip\.hnp|resources/app/out/main\.js'
 ```
 
-四项都必须存在。若应用能打包但 HAP 中缺少 HNP，应停止安装并检查所用
-Command Line Tools/Hvigor 是否支持工程的 `hnpPackages` 声明。
+四项都必须存在。若应用能打包但 HAP 中缺少 HNP，应检查下方桌面资源打包任务的日志。
+
+构建时 `electron` 模块会在签名前调用 Python 3 和 SDK 的打包工具，检查三个 HNP
+并加入本机 C 调试扩展。可用以下命令进一步核对包内的编辑器、Node 和 Web
+扩展宿主及 C 调试入口。
+
+```bash
+python3 "$HAP_ROOT/tools/package_hap.py" --check "$FINAL_HAP"
+```
 
 ## 14. 安装到 HarmonyOS PC
 
@@ -503,6 +512,9 @@ devecocli run \
 7. 打开 `.ts` 文件后 TypeScript Language Service 不崩溃。
 8. 键盘快捷键、文件监听、Git 和扩展安装/卸载工作正常。
 
+扩展管理、VSCodeVim、C 语言断点调试与复验步骤见
+[扩展与 C 调试指南](ohos_hap/docs/extensions.md)。
+
 查看最近错误和崩溃：
 
 ```bash
@@ -520,7 +532,7 @@ devecocli log --crash \
 ### 补丁无法应用
 
 先核对 VSCodium tag、VSCodium commit 和 `upstream/stable.json`。如果
-`0013`、`0014` 或 `0015` 报目标文件不存在，说明源码版本不匹配，或者
+`0013`、`0014`、`0015` 或 `0017` 报目标文件不存在，说明源码版本不匹配，或者
 `prepare_vscode.sh` 没有完成依赖
 安装。不要使用 `--reject` 或手工忽略冲突。
 
@@ -543,7 +555,8 @@ test -d "$DEVECO_CLI_CLT_PATH"
 
 不要继续测试。缺少 `electron.hnp` 时应用无法获得完整 Electron 运行环境；
 缺少 `rg.hnp` 或 `unzip.hnp` 时对应命令无法在沙箱内执行。应先检查 HAP
-ZIP 内容和 Hvigor 的 HNP 打包能力。
+ZIP 内容和 Hvigor 的 HNP 打包能力。若文件齐全但仍出现 9568407，参阅
+[HNP 代码签名](ohos_hap/docs/extensions.md#hnp-代码签名)。
 
 ## 17. 更新版本
 

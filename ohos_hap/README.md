@@ -51,6 +51,10 @@ web_engine/src/main/resources/resfile/resources/app/node_modules/
 
 社区包不会提供 `/data/app/bin/mkcode-agent`，也不会包含 OpenCode 可执行文件。
 
+## 扩展与调试
+
+[扩展安装与 C 调试指南](docs/extensions.md) 包含 Open VSX 搜索、本地 VSIX 安装、F5 调试、平台限制和复验命令。C 调试适配器使用本机编译器和 LLDB。编辑器的其他扩展可独立安装。
+
 ## 构建
 
 1. 使用 DevEco Studio 配置本机 HarmonyOS SDK 20 和签名。
@@ -61,6 +65,8 @@ web_engine/src/main/resources/resfile/resources/app/node_modules/
 ```bash
 devecocli build --product default --build-mode debug
 ```
+
+构建机需要 Python 3。默认目标在 Hvigor 打包和签名之间运行 `tools/package_hap.py`，校验三个私有 HNP 并补齐当前 SDK 未包含的资源。注入编辑器应用层后，还会加入 `extensions/ohcodium-c-debug`。HNP 的可执行文件需要纳入代码签名。若出现安装错误 9568407，参阅 [HNP 代码签名](docs/extensions.md#hnp-代码签名)。
 
 发布前改用 `release` 构建，并检查签名、ACL 权限、HNP 版本以及所有 OpenHarmony 原生模块的 ABI。
 
